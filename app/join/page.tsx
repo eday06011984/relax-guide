@@ -55,30 +55,43 @@ export default function JoinPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const body = new URLSearchParams();
-    body.append(ENTRY.name, String(fd.get("name") ?? ""));
-    body.append(ENTRY.district, String(fd.get("district") ?? ""));
-    body.append(ENTRY.address, String(fd.get("address") ?? ""));
-    body.append(ENTRY.phone, String(fd.get("phone") ?? ""));
-    body.append(ENTRY.line, String(fd.get("line") ?? ""));
-    body.append(ENTRY.instagram, String(fd.get("instagram") ?? ""));
-    types.forEach((t) => body.append(ENTRY.types, t));
-    body.append(ENTRY.pricing, String(fd.get("pricing") ?? ""));
-    body.append(ENTRY.intro, String(fd.get("intro") ?? ""));
-    body.append(ENTRY.contact, String(fd.get("contact") ?? ""));
+    const pairs: [string, string][] = [];
+    pairs.push([ENTRY.name, String(fd.get("name") ?? "")]);
+    pairs.push([ENTRY.district, String(fd.get("district") ?? "")]);
+    pairs.push([ENTRY.address, String(fd.get("address") ?? "")]);
+    pairs.push([ENTRY.phone, String(fd.get("phone") ?? "")]);
+    pairs.push([ENTRY.line, String(fd.get("line") ?? "")]);
+    pairs.push([ENTRY.instagram, String(fd.get("instagram") ?? "")]);
+    types.forEach((t) => pairs.push([ENTRY.types, t]));
+    pairs.push([ENTRY.pricing, String(fd.get("pricing") ?? "")]);
+    pairs.push([ENTRY.intro, String(fd.get("intro") ?? "")]);
+    pairs.push([ENTRY.contact, String(fd.get("contact") ?? "")]);
     setSending(true);
-    try {
-      await fetch(FORM_RESPONSE_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: body.toString(),
-      });
-    } catch {
-      // no-cors responses are opaque; the fallback link below covers failures.
-    }
-    setSending(false);
-    setSubmitted(true);
+    // Submit via a hidden iframe form POST: more reliable than a
+    // no-cors fetch on iOS Safari / in-app browsers, which can drop it.
+    const iframe = document.createElement("iframe");
+    iframe.name = "gform-target";
+    iframe.style.display = "none";
+    document.body.appendChild(iframe);
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = FORM_RESPONSE_URL;
+    form.target = "gform-target";
+    pairs.forEach(([k, v]) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = k;
+      input.value = v;
+      form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+    window.setTimeout(() => {
+      form.remove();
+      iframe.remove();
+      setSending(false);
+      setSubmitted(true);
+    }, 1500);
   };
 
   return (
