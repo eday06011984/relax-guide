@@ -2,7 +2,35 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { STORE_TYPES } from "@/lib/stores";
+
+// Applications are collected via Google Forms; responses land in a spreadsheet.
+const FORM_RESPONSE_URL =
+  "https://docs.google.com/forms/d/1hBJmx3zY7eb5mXP1hc12dcixOpJtPnh0jp7rmv_9wUw/formResponse";
+const FORM_PUBLIC_URL = "https://forms.gle/48t2o2Z1d4cm4fqj9";
+const ENTRY = {
+  name: "entry.1602443131",
+  district: "entry.1507440875",
+  address: "entry.178887419",
+  phone: "entry.2019572635",
+  line: "entry.1605859744",
+  instagram: "entry.1015887199",
+  types: "entry.1956625452",
+  pricing: "entry.2007173506",
+  intro: "entry.39359815",
+  contact: "entry.1242260535",
+};
+
+// Must match the Google Form checkbox options exactly.
+const JOIN_TYPES = [
+  "全身按摩",
+  "腳底按摩",
+  "油壓",
+  "指壓",
+  "SPA",
+  "芳療",
+  "運動按摩",
+  "其他",
+];
 
 // Kaohsiung districts (38) for the listing form.
 const DISTRICTS = [
@@ -16,12 +44,42 @@ const DISTRICTS = [
 
 export default function JoinPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
   const [types, setTypes] = useState<string[]>([]);
 
   const toggleType = (t: string) =>
     setTypes((prev) =>
       prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t],
     );
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const body = new URLSearchParams();
+    body.append(ENTRY.name, String(fd.get("name") ?? ""));
+    body.append(ENTRY.district, String(fd.get("district") ?? ""));
+    body.append(ENTRY.address, String(fd.get("address") ?? ""));
+    body.append(ENTRY.phone, String(fd.get("phone") ?? ""));
+    body.append(ENTRY.line, String(fd.get("line") ?? ""));
+    body.append(ENTRY.instagram, String(fd.get("instagram") ?? ""));
+    types.forEach((t) => body.append(ENTRY.types, t));
+    body.append(ENTRY.pricing, String(fd.get("pricing") ?? ""));
+    body.append(ENTRY.intro, String(fd.get("intro") ?? ""));
+    body.append(ENTRY.contact, String(fd.get("contact") ?? ""));
+    setSending(true);
+    try {
+      await fetch(FORM_RESPONSE_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      });
+    } catch {
+      // no-cors responses are opaque; the fallback link below covers failures.
+    }
+    setSending(false);
+    setSubmitted(true);
+  };
 
   return (
     <div className="wrap">
@@ -37,7 +95,7 @@ export default function JoinPage() {
       <div className="content-body">
         {submitted ? (
           <div className="empty-box">
-            <h3>申請意願已登記（本機填寫完成）</h3>
+            <h3>申請已送出</h3>
             <p>
               店家名錄建置中。名錄上線前，本站會再與您核對一次刊登資料與上架時間；
               請保留您填寫的內容，方便屆時確認。
@@ -52,13 +110,7 @@ export default function JoinPage() {
             </p>
           </div>
         ) : (
-          <form
-            className="form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSubmitted(true);
-            }}
-          >
+          <form className="form" onSubmit={handleSubmit}>
             <div className="field">
               <label htmlFor="name">店家名稱 *</label>
               <input id="name" name="name" required placeholder="例：○○按摩舒壓館" />
@@ -79,7 +131,7 @@ export default function JoinPage() {
             <div className="field">
               <label>服務類型 *（可複選）</label>
               <div className="check-row">
-                {STORE_TYPES.map((t) => (
+                {JOIN_TYPES.map((t) => (
                   <label key={t}>
                     <input
                       type="checkbox"
@@ -103,22 +155,54 @@ export default function JoinPage() {
               <input id="address" name="address" placeholder="例：高雄市○○區○○路 00 號" />
             </div>
             <div className="field">
-              <label htmlFor="services">服務內容簡介</label>
+              <label htmlFor="line">LINE ID / 官方帳號</label>
+              <input id="line" name="line" placeholder="例：@xxxxxxx（客人預約用）" />
+            </div>
+            <div className="field">
+              <label htmlFor="instagram">Instagram</label>
+              <input
+                id="instagram"
+                name="instagram"
+                placeholder="例：https://www.instagram.com/yourshop"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="pricing">價目簡介</label>
               <textarea
-                id="services"
-                name="services"
+                id="pricing"
+                name="pricing"
+                rows={3}
+                placeholder="例：全身指壓 60 分鐘 000 元起（請填你的真實價目）"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="intro">店家介紹</label>
+              <textarea
+                id="intro"
+                name="intro"
                 rows={4}
                 placeholder="例：提供指壓與足底按摩，營業時間 10:00–22:00，可電話預約。請勿宣稱療效。"
               />
             </div>
             <div className="field">
-              <label htmlFor="contact">聯絡人與方便聯繫方式 *</label>
-              <input id="contact" name="contact" required placeholder="例：王小姐，LINE ID 或電子信箱" />
+              <label htmlFor="contact">聯絡人姓名 *</label>
+              <input id="contact" name="contact" required placeholder="例：王小姐" />
               <p className="hint">僅供本站核對刊登資料，不會公開顯示。</p>
             </div>
-            <button className="btn" type="submit" disabled={types.length === 0}>
-              送出刊登申請
+            <button
+              className="btn"
+              type="submit"
+              disabled={types.length === 0 || sending}
+            >
+              {sending ? "送出中…" : "送出刊登申請"}
             </button>
+            <p className="hint">
+              表單無法送出時，
+              <a href={FORM_PUBLIC_URL} target="_blank" rel="noopener noreferrer">
+                點此直接填寫
+              </a>
+              。
+            </p>
           </form>
         )}
 
