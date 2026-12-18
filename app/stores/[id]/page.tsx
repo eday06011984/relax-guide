@@ -20,6 +20,7 @@ export async function generateMetadata({
   return {
     title: `${store.name}｜${store.district}按摩店家`,
     description: `${store.name}位於高雄市${store.district}，提供${store.types.join("、")}服務。服務內容、收費與預約方式請直接向店家確認。`,
+    alternates: { canonical: `/stores/${store.id}` },
   };
 }
 
