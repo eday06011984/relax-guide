@@ -71,6 +71,31 @@ function bigrams(article: Article): Set<string> {
   return grams;
 }
 
+// Category peers: a deterministic rotating window of other articles in the
+// same category (walking forward from this article, skipping any slugs the
+// caller already shows, e.g. the related-articles block). Rendered as a
+// plain title-link list on article pages so every article links to more of
+// its category than the related block alone, densifying the crawl mesh.
+export function getCategoryPeers(
+  article: Article,
+  excludeSlugs: ReadonlySet<string> = new Set(),
+  count = 6,
+): Article[] {
+  const byDate = (a: Article, b: Article) =>
+    a.datePublished.localeCompare(b.datePublished) ||
+    a.slug.localeCompare(b.slug);
+  let pool = articles.filter((a) => a.category === article.category).sort(byDate);
+  if (pool.length <= 2) pool = [...articles].sort(byDate);
+  const idx = pool.findIndex((a) => a.slug === article.slug);
+  const out: Article[] = [];
+  for (let d = 1; out.length < count && d < pool.length; d++) {
+    const next = pool[(idx + d) % pool.length];
+    if (next.slug === article.slug || excludeSlugs.has(next.slug)) continue;
+    out.push(next);
+  }
+  return out;
+}
+
 export function getRelatedArticles(article: Article, count = 4): Article[] {
   const ringCount = Math.floor(count / 2);
   const topicalCount = count - ringCount;

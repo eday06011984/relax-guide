@@ -21,6 +21,9 @@ export default function HomePage() {
   );
   const categories = [...getArticlesByCategory().entries()];
   const latest = getLatestArticles(6);
+  const districtGuides = [...getArticlesByCategory().values()]
+    .flat()
+    .filter((a) => a.slug.startsWith("kaohsiung-"));
 
   return (
     <div className="wrap">
@@ -116,6 +119,25 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {districtGuides.length > 0 && (
+        <section className="section">
+          <h2>高雄各區按摩指南</h2>
+          <p className="sub">住高雄？先看你那一區的挑店與預約重點。</p>
+          <div className="article-list">
+            {districtGuides.map((a) => (
+              <Link key={a.slug} className="article-item" href={`/health/${a.slug}`}>
+                <div className="meta">
+                  <span>{a.category}</span>
+                  <span>{formatDate(a.datePublished)}</span>
+                </div>
+                <h3>{a.title}</h3>
+                <p>{a.description}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <StoresCta />
     </div>

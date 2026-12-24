@@ -6,6 +6,7 @@ import {
   articles,
   formatDate,
   getArticle,
+  getCategoryPeers,
   getRelatedArticles,
 } from "@/lib/articles";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -46,6 +47,7 @@ export default async function ArticlePage({
   if (!article) notFound();
 
   const related = getRelatedArticles(article);
+  const peers = getCategoryPeers(article, new Set(related.map((r) => r.slug)));
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -102,6 +104,19 @@ export default async function ArticlePage({
       <aside aria-label="找店家">
         <StoresCta />
       </aside>
+
+      {peers.length > 0 && (
+        <section className="section" style={{ paddingTop: 0 }}>
+          <h2>更多「{article.category}」文章</h2>
+          <ul>
+            {peers.map((r) => (
+              <li key={r.slug}>
+                <Link href={`/health/${r.slug}`}>{r.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="section" style={{ paddingTop: 0 }}>
