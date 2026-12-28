@@ -5,6 +5,6 @@
  */
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://relax-guide.eday06011984.workers.dev";
+  "https://kaohsiung-massage.tw";
 
 export const SITE_NAME = "高雄按摩舒壓推薦網";
