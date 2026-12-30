@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   robots: { index: true, follow: true },
-  verification: { google: "QrjJgF-Zs_2ZoV-Bl3h9I-YGjyiXqDMUFgJkF_1kT0Q" },
+  verification: { google: "OoTl8Cy_U6gx-XnmUHrCds8n9OwWkyVVQQhLpOMKSng" },
   icons: { icon: "/favicon.svg" },
   openGraph: {
     type: "website",
